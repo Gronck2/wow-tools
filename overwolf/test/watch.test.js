@@ -74,17 +74,18 @@ test('reducer: error -> busy -> backup leaves no error and is idle', () => {
   assert.strictEqual(s.busy, null);
 });
 
-test('detach(): a busy child is not killed, finishes its job and exits 0 on its own', async () => {
+test('stop({kill:false}): a busy child is not killed, is still read, finishes its job and exits 0', async () => {
   const env = { ...process.env, FAKE_MODE: 'busy' };
   let exit;
   const exited = new Promise((r) => (exit = r));
   const got = [];
-  const w = startWatch({ exe: process.execPath, prefixArgs: [fake], env, onLine: (l) => got.push(l), onExit: (code) => exit(code) });
+  const w = startWatch({ exe: process.execPath, prefixArgs: [fake], env, onLine: (l) => got.push(l), onExit: (code) => exit(code), stopWaitMs: 50 });
   const deadline = Date.now() + 5000;
   while (got.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
-  w.detach();
+  const stopped = w.stop({ kill: false });
   await new Promise((r) => setTimeout(r, 200));
-  process.kill(w.pid, 0); // still alive mid-job (throws if gone)
+  process.kill(w.pid, 0); // still alive mid-job past stopWaitMs (throws if gone)
+  await stopped;
   assert.strictEqual(await exited, 0);
-  assert.strictEqual(got.at(-1).event, 'stopped');
+  assert.strictEqual(got.at(-1).event, 'stopped'); // stdout was still read
 });

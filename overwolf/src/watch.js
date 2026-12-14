@@ -36,7 +36,7 @@ function reduce(state, line) {
   }
 }
 
-// onLine(parsedLine), onExit(code, stopping). stop() closes stdin, waits, then kills; detach() only closes stdin.
+// onLine(parsedLine), onExit(code, stopping). stop() closes stdin, waits, then kills (unless kill:false).
 function startWatch({ exe, prefixArgs = [], env = process.env, onLine, onExit, stopWaitMs = 15000 }) {
   const cfg = env.WOW_TOOLS_CONFIG ? ['--config', env.WOW_TOOLS_CONFIG] : [];
   let stopping = false;
@@ -62,14 +62,11 @@ function startWatch({ exe, prefixArgs = [], env = process.env, onLine, onExit, s
   });
   return {
     pid: child.pid,
-    // Mid-job quit: close stdin only; the child finishes the job and exits on EOF (a kill would leave forced app flags and half swaps).
-    detach() {
+    // kill:false (quit mid-job): wait for the child however long the job takes; a kill would leave forced app flags and half swaps.
+    async stop({ kill = true } = {}) {
       stopping = true;
       child.stdin.end();
-    },
-    async stop() {
-      stopping = true;
-      child.stdin.end();
+      if (!kill) return exited;
       let t;
       const timeout = new Promise((r) => (t = setTimeout(r, stopWaitMs)));
       await Promise.race([exited, timeout]);

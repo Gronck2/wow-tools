@@ -99,7 +99,8 @@ app.on('window-all-closed', () => app.quit());
 app.on('before-quit', (e) => {
   if (quitting || !watch) return;
   quitting = true;
-  if (watchState.busy) return watch.detach(); // let the job finish; the child exits on EOF
   e.preventDefault();
-  watch.stop().finally(() => app.quit());
+  // Busy: stay alive (stdout stays read, a broken pipe would kill the job) until the child ends the job on EOF.
+  if (watchState.busy) win?.hide();
+  watch.stop({ kill: !watchState.busy }).finally(() => app.quit());
 });
