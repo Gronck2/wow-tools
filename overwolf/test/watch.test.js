@@ -111,3 +111,16 @@ test('stop({kill: fn}): fn is asked at timeout; false keeps waiting, the child f
   assert.strictEqual(await exited, 0);
   assert.strictEqual(got.at(-1).event, 'stopped');
 });
+
+test('stop({kill: fn}): fn returning true kills the child at timeout', async () => {
+  const env = { ...process.env, FAKE_MODE: 'busy' };
+  let exit;
+  const exited = new Promise((r) => (exit = r));
+  const got = [];
+  const w = startWatch({ exe: process.execPath, prefixArgs: [fake], env, onLine: (l) => got.push(l), onExit: (code) => exit(code), stopWaitMs: 50 });
+  const deadline = Date.now() + 5000;
+  while (got.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
+  await w.stop({ kill: () => true });
+  await exited;
+  assert.throws(() => process.kill(w.pid, 0));
+});
