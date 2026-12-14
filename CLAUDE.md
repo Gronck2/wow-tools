@@ -85,6 +85,11 @@ The owner often plays WoW while we work: never screenshot the screen or bring wi
 
 ## Layout
 
+`overwolf/`: a second shell (ow-electron, plain JS, no bundler; ADR 0005) over the CLI JSON contract: main process spawns
+`wow-tools --json ...` and one `--json watch` child, a sandboxed window with a fixed preload API shows status, snapshots,
+"Backup now" and "Update addons". Not a cargo member; `npm ci`, `npm start`, `npm test` in `overwolf/` (see its README);
+its strings are in `overwolf/locales/{ru,en,de,fr,es}.json`. Dev checks use `WOW_TOOLS_EXE` / `WOW_TOOLS_CONFIG` (scratch config).
+
 A cargo workspace: the root package `wow-tools` (`src/`: exe, CLI, tray, windows, self-update) on the library crate
 `wow-tools-core` (`crates/core/`, with `locales/` and `data/`). The core has no window, tray, installer or self-update
 and never imports them (`docs/arch/overview.md`: public API, the lock). The program re-exports the core's modules at its
@@ -366,18 +371,23 @@ contract. Do not add same-named `.claude/agents/` copies unless a deliberate ove
     - tests: `cargo test --workspace --release --locked`
   - `site/` (also when docs/images/ or assets/wow-tools.ico change):
     - build: `uv run --no-project python site/build.py <scratchpad>/site` (`python3` here is only the Store alias)
+  - `overwolf/` (also when `docs/cli-json.md` changes):
+    - install: `npm ci --prefix overwolf`
+    - lint/smoke: `npm run check --prefix overwolf` (`node --check` on every `.js` file; no Overwolf account or window needed)
+    - tests: `npm test --prefix overwolf`
   - No `cargo build --release --locked` gate: it fails while the tray runs from target\release, and clippy and the
     tests already build release. Never stop the tray to make a build pass.
 - **Security-shaped paths:** src/selfupdate.rs, crates/core/src/lock.rs, crates/core/src/http.rs, crates/core/src/elvui.rs, src/schedule.rs, crates/core/src/config.rs, src/main.rs,
   crates/core/src/snapshot.rs, crates/core/src/curseforge.rs, crates/core/src/wowup.rs, crates/core/src/wago.rs, build.rs, wow-tools.rc, .cargo/config.toml,
   packaging/installer.iss, packaging/winget/, .github/workflows/release.yml, .github/workflows/winget.yml,
-  .github/workflows/pages.yml, site/site.js
+  .github/workflows/pages.yml, site/site.js, overwolf/main.js, overwolf/preload.js, overwolf/src/cli.js
 - **Merge/release policy:** PR opened without asking; only the owner merges (squash), only with green CI; direct
   pushes to main, version bumps, tags (`v1.2.3` = Cargo.toml version), publishing the draft release and force-push
   only on the owner's explicit request; never propose merging a PR whose CI is red or pending. Every user-visible
   change adds to the `## [x.y.z]` section of CHANGELOG.md (see "GitHub, CI and releases").
 - **Extra rules:** see "Interface languages" (every user-facing string in crates/core/locales/{ru,en,de,fr,es}.toml via `tr!`,
-  Russian is the source; site texts in site/locales/*.toml); "Build and check" (never touch the real WoW install from
+  Russian is the source; site texts in site/locales/*.toml; the Overwolf shell's in overwolf/locales/*.json, same rule);
+  "Build and check" (never touch the real WoW install from
   tests or experiments, `--config <scratch>.toml`; Edit tool for text with backslashes); "Seeing the UI without a
   screen" (UI is checked only via `wow-tools ui-snapshot`; never screenshot the screen or bring windows to the
   front). Never stop, restart or replace the running tray or the game. READMEs in all languages kept in step.

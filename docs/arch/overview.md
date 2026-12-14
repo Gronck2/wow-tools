@@ -7,6 +7,7 @@ installed addon managers (CurseForge, WowUp, Wago App) plus ElvUI, cleanup, and 
 - `src/` — the program (shell) over the core crate `crates/core` (see "Core and shells"). `main.rs` (CLI, clap) and `tray.rs` (tray, default with no subcommand) share the operations in
   `app.rs` (core); `watch.rs` (core) runs the automatic loop; UI windows (`panel.rs`, `menu.rs`, `settings.rs`) draw with
   Direct2D/DirectWrite through `gfx.rs`. Tests are inline `#[cfg(test)]` modules.
+- `overwolf/` — the Overwolf (ow-electron) shell, JS over the CLI JSON contract (see "Shells", `docs/adr/0005-overwolf-shell-ow-electron.md`); not part of the cargo workspace.
 - `macros.rs` — the macro check (`wow-tools macros`): parser of `macros-cache.txt`, offline checks; tables in `crates/core/data/*.tsv`.
 - `macro_names.rs` — spell/item name cache from wago.tools (`macros --update-names`, on request only) and the name check (wrong language, unknown).
 - `macro_fix.rs` — the fixed text of a macro (pure, no I/O): per client language of the targets it rewrites wrong-language
@@ -78,3 +79,9 @@ take it. A shell that cannot call the core (CLI) may take the same lock itself b
 A Rust shell links the library. A shell in another language runs the `wow-tools` CLI with `--json` and reads one JSON object
 per call (`src/cli_json.rs`; the contract is `docs/cli-json.md`, `docs/adr/0003-cli-json-contract.md`; the error codes come from
 `errors::classify` in the core, so a Rust shell gets the same ones). `--json watch` is the exception that streams: one JSON line per `watch::Event` and per snapshot percent until stdin closes (`cli_json::watch`, `docs/adr/0004-watch-json-stream.md`). The tray's single-instance mutex (`Local\wow-tools-tray`) is separate and stays in the program.
+
+The Overwolf shell (`overwolf/`, ADR 0005) is the first such shell: ow-electron, plain JS. Its main process finds the exe
+(`WOW_TOOLS_EXE`, packaged resources, `target/release`), runs the one-shot commands (`status`, `list`, `backup`,
+`update-addons`) and keeps one `--json watch` child, stopped by closing its stdin. The window is sandboxed with a preload
+of a fixed command list; messages are chosen by `error.code` from `overwolf/locales/*.json`, never from `error.detail`.
+A change to `docs/cli-json.md` needs the shell and its tests updated in the same PR.
