@@ -89,3 +89,25 @@ test('stop({kill:false}): a busy child is not killed, is still read, finishes it
   assert.strictEqual(await exited, 0);
   assert.strictEqual(got.at(-1).event, 'stopped'); // stdout was still read
 });
+
+test('reducer: a patch event ends progress (a pre-patch snapshot has no busy before it)', () => {
+  let s = reduce(initial(), { v: 1, type: 'progress', data: { flavor: '_retail_', kind: 'wtf', percent: 40 } });
+  s = reduce(s, { v: 1, type: 'event', event: 'patch', data: { flavor: '_retail_' } });
+  assert.strictEqual(s.progress, null);
+  assert.deepStrictEqual(s.patch, { flavor: '_retail_' });
+});
+
+test('stop({kill: fn}): fn is asked at timeout; false keeps waiting, the child finishes its job', async () => {
+  const env = { ...process.env, FAKE_MODE: 'busy' };
+  let exit;
+  const exited = new Promise((r) => (exit = r));
+  const got = [];
+  const w = startWatch({ exe: process.execPath, prefixArgs: [fake], env, onLine: (l) => got.push(l), onExit: (code) => exit(code), stopWaitMs: 50 });
+  const deadline = Date.now() + 5000;
+  while (got.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
+  let asked = 0;
+  await w.stop({ kill: () => (asked++, false) });
+  assert.strictEqual(asked, 1);
+  assert.strictEqual(await exited, 0);
+  assert.strictEqual(got.at(-1).event, 'stopped');
+});

@@ -28,7 +28,7 @@ function reduce(state, line) {
     case 'game':
       return { ...state, games: d.state === 'closed' ? [] : d.flavors || [] };
     case 'patch':
-      return { ...state, patch: d };
+      return { ...state, progress: null, patch: d };
     case 'stopped':
       return { ...state, busy: null, progress: null, stopped: true };
     default:
@@ -62,16 +62,17 @@ function startWatch({ exe, prefixArgs = [], env = process.env, onLine, onExit, s
   });
   return {
     pid: child.pid,
-    // kill:false (quit mid-job): wait for the child however long the job takes; a kill would leave forced app flags and half swaps.
+    // kill (bool or function, asked when the wait times out): false = keep waiting however long the job takes;
+    // a kill would leave forced app flags and half swaps.
     async stop({ kill = true } = {}) {
       stopping = true;
       child.stdin.end();
-      if (!kill) return exited;
       let t;
       const timeout = new Promise((r) => (t = setTimeout(r, stopWaitMs)));
       await Promise.race([exited, timeout]);
       clearTimeout(t);
       if (child.exitCode === null && child.signalCode === null) {
+        if (!(typeof kill === 'function' ? kill() : kill)) return exited;
         child.kill();
         await exited;
       }

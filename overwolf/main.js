@@ -11,6 +11,8 @@ let watch = null;
 let watchState = initial();
 let quitting = false;
 let restarting = null;
+let inflight = 0; // one-shot run() calls in progress
+let idle = null; // resolves when the last of them ends
 
 const findExe = () =>
   resolveExe({ env: process.env, resourcesPath: process.resourcesPath, isPackaged: app.isPackaged, devDir: __dirname, exists: fs.existsSync });
@@ -26,8 +28,15 @@ const COMMANDS = {
 async function run(name) {
   const exe = findExe();
   if (!exe.path) return { ok: false, kind: 'exe_missing', tried: exe.tried };
-  return runJson(COMMANDS[name].args, { exe: exe.path, timeoutMs: COMMANDS[name].timeoutMs });
+  inflight++;
+  try {
+    return await runJson(COMMANDS[name].args, { exe: exe.path, timeoutMs: COMMANDS[name].timeoutMs });
+  } finally {
+    if (--inflight === 0) idle?.();
+  }
 }
+
+const watchBusy = () => !!(watchState.busy || watchState.progress);
 
 function pushWatch() {
   if (win && !win.isDestroyed()) win.webContents.send('watch', watchState);
@@ -97,10 +106,14 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 // Closing the watch child's stdin ends it after a running job; never leave an orphan.
 app.on('before-quit', (e) => {
-  if (quitting || !watch) return;
+  if (quitting) return;
   quitting = true;
   e.preventDefault();
-  // Busy: stay alive (stdout stays read, a broken pipe would kill the job) until the child ends the job on EOF.
-  if (watchState.busy) win?.hide();
-  watch.stop({ kill: !watchState.busy }).finally(() => app.quit());
+  // Busy: stay alive (stdout stays read; children die with the parent) until the watch child ends its job on EOF
+  // and any one-shot backup/update-addons has finished.
+  if (inflight || (watch && watchBusy())) win?.hide();
+  (async () => {
+    if (watch) await watch.stop({ kill: () => !watchBusy() });
+    if (inflight) await new Promise((r) => (idle = r));
+  })().finally(() => app.quit());
 });
