@@ -1,0 +1,7 @@
+{"v":1,"type":"event","event":"started","time":"2026-11-27T14:39:50+04:00","data":{"pid":31720,"version":"0.8.0","interval_minutes":1}}
+{"v":1,"type":"event","event":"busy","time":"2026-11-27T14:39:50+04:00","data":{"work":"backup","manual":null}}
+{"v":1,"type":"progress","time":"2026-11-27T14:39:50+04:00","data":{"flavor":"_retail_","kind":"wtf","done":0,"total":7,"percent":0}}
+{"v":1,"type":"event","event":"backup","time":"2026-11-27T14:39:50+04:00","data":{"created":[{"flavor":"_retail_","kind":"wtf","id":"20261127-143950","size":193,"created":"2026-11-27T14:39:50+04:00"}],"unchanged":[],"skipped_game":null,"failures":[],"manual":false}}
+{"v":1,"type":"event","event":"game","time":"2026-11-27T14:41:02+04:00","data":{"state":"started","game":"Wow.exe","flavors":["_retail_"]}}
+{"v":1,"type":"event","event":"future_thing","time":"2026-11-27T14:41:03+04:00","data":{"x":1}}
+{"v":1,"type":"event","event":"stopped","time":"2026-11-27T14:42:10+04:00","data":{"reason":"stdin_closed"}}

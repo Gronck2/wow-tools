@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'" />
+    <title>WoW Tools</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1 data-i18n="title"></h1>
+    <p id="root"></p>
+    <p id="addons-app"></p>
+    <div class="bar">
+      <button id="btn-backup" data-i18n="btn.backup"></button>
+      <button id="btn-update" data-i18n="btn.update"></button>
+      <span id="confirm" hidden>
+        <span data-i18n="confirm.update"></span>
+        <button id="btn-yes" data-i18n="btn.yes"></button>
+        <button id="btn-no" data-i18n="btn.no"></button>
+      </span>
+      <button id="btn-restart" data-i18n="btn.restart_watch" hidden></button>
+    </div>
+    <p id="state" data-i18n="state.starting"></p>
+    <div id="result"></div>
+    <h2 data-i18n="flavors"></h2>
+    <div id="flavors"></div>
+    <h2 data-i18n="snapshots"></h2>
+    <div id="snapshots"></div>
+    <script src="renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+body { font: 14px "Segoe UI", sans-serif; margin: 16px 24px; background: #1c1c1f; color: #e6e6e6; }
+h1 { margin: 0 0 8px; font-size: 20px; }
+h2 { margin: 20px 0 8px; font-size: 15px; color: #c9a227; }
+button { margin-right: 8px; padding: 6px 14px; border: 0; border-radius: 4px; background: #c9a227; color: #1c1c1f; cursor: pointer; }
+button:disabled { background: #555; color: #999; cursor: default; }
+.bar { margin: 12px 0; }
+.card { display: inline-block; min-width: 200px; margin: 0 8px 8px 0; padding: 8px 12px; background: #2a2a2e; border-radius: 6px; vertical-align: top; }
+.card b { display: block; }
+.badge { color: #6cc070; }
+.msg { margin: 4px 0; }
+.err { color: #ff7b72; }
+table { border-collapse: collapse; }
+td, th { padding: 2px 12px 2px 0; text-align: left; }
+[hidden] { display: none !important; }
