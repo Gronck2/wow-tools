@@ -72,6 +72,7 @@ function createWindow() {
     title: 'WoW Tools',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
+  win.on('closed', () => (win = null));
   win.setMenuBarVisibility(false);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -111,7 +112,7 @@ app.on('before-quit', (e) => {
   e.preventDefault();
   // Busy: stay alive (stdout stays read; children die with the parent) until the watch child ends its job on EOF
   // and any one-shot backup/update-addons has finished.
-  if (inflight || (watch && watchBusy())) win?.hide();
+  if ((inflight || (watch && watchBusy())) && win && !win.isDestroyed()) win.hide();
   (async () => {
     if (watch) await watch.stop({ kill: () => !watchBusy() });
     if (inflight) await new Promise((r) => (idle = r));
