@@ -10,7 +10,8 @@ Identity, fixed once and never renamed (Overwolf derives the app id from it): `n
 ## Run
 
 1. Build the exe (PATH from the repo `CLAUDE.md`): `cargo build --release` -> `target/release/wow-tools.exe`.
-2. `npm ci` (downloads the Electron binary), then `npm start`.
+2. `npm ci` (downloads the Electron binary), then `npm start`. The first start may first finish ow-electron's own
+   download (`install.js`): 1–2 minutes with no window, then it opens.
 
 Environment: `WOW_TOOLS_EXE` = another exe (a wrong path is an error, no fallback); `WOW_TOOLS_CONFIG` = pass
 `--config <file>` to every call (use a scratch config with a fake WoW tree for any try-out of backup/update). Order without it:
