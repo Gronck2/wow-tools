@@ -9,7 +9,9 @@ const SNAP_ROWS = 5;
 
 let watch = { busy: null, progress: null, exited: false, error: null, games: [] };
 let localBusy = false;
-let lastBackupSeen = null;
+let lastSeen = {};
+let lastStatus = null;
+let lastGames = '';
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -22,6 +24,7 @@ const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
 
 // A failed call or an error object -> the localized message. error.detail and stderr are never used.
 function errText(r) {
+  if (r.code === 'exe_missing') return t('err.exe_missing', { paths: r.params.paths });
   if (r.kind === 'exe_missing') return t('err.exe_missing', { paths: r.tried.join(', ') });
   if (r.kind === 'spawn' || r.kind === 'crash' || r.kind === 'timeout') return t(`err.${r.kind}`);
   return t(KNOWN.includes(r.code) ? `err.${r.code}` : 'err.failed', { flavor: title(r.params && r.params.flavor) });
@@ -59,6 +62,7 @@ function addonLines(res) {
 }
 
 function renderStatus(res) {
+  lastStatus = res;
   if (!res.ok) {
     $('root').textContent = errText(res);
     $('root').className = 'err';
@@ -79,8 +83,7 @@ function renderStatus(res) {
       const s = f.series && f.series[kind];
       c.append(el('div', s && s.last ? t('flavor.last', { kind: t(`kind.${kind}`), when: when(s.last) }) : t('flavor.never', { kind: t(`kind.${kind}`) })));
     }
-    const dir = (f.dir || '').toLowerCase();
-    if (running.has(f.name) || (d.games || []).some((g) => g.dir && dir && g.dir.toLowerCase().startsWith(dir))) c.append(el('div', t('flavor.running'), 'badge'));
+    if (running.has(f.name) || (d.games || []).some((g) => sameDir(g.dir, f.dir))) c.append(el('div', t('flavor.running'), 'badge'));
     return c;
   });
   $('flavors').replaceChildren(...cards);
@@ -121,9 +124,17 @@ function renderWatch() {
   else if (!watch.started) text = t('state.starting');
   $('state').textContent = text;
   $('state').className = watch.error || watch.exited ? 'err' : '';
-  if (watch.backup && watch.backup !== lastBackupSeen) {
-    lastBackupSeen = watch.backup;
-    refresh();
+  // a finished job changes the lists; a game start or exit only the running badges
+  let changed = false;
+  for (const k of ['backup', 'addons', 'patch']) {
+    if (watch[k] && watch[k] !== lastSeen[k]) changed = true;
+    lastSeen[k] = watch[k];
+  }
+  if (changed) refresh();
+  const games = watch.games.join('|');
+  if (games !== lastGames) {
+    lastGames = games;
+    if (lastStatus) renderStatus(lastStatus);
   }
 }
 

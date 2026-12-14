@@ -63,3 +63,28 @@ test('startWatch: a child that exits early is reported as not stopping; a missin
   const m = await new Promise((resolve) => startWatch({ exe: path.join(__dirname, 'no-such.exe'), onLine() {}, onExit: (code, stopping) => resolve({ code, stopping }) }));
   assert.deepStrictEqual(m, { code: null, stopping: false });
 });
+
+test('reducer: error -> busy -> backup leaves no error and is idle', () => {
+  let s = reduce(initial(), { v: 1, type: 'event', event: 'error', data: { source: 'backup', error: { code: 'io', params: {} } } });
+  assert.strictEqual(s.error.code, 'io');
+  s = reduce(s, { v: 1, type: 'event', event: 'busy', data: { work: 'backup', manual: null } });
+  assert.strictEqual(s.error, null);
+  s = reduce(s, { v: 1, type: 'event', event: 'backup', data: { created: [], unchanged: [], failures: [] } });
+  assert.strictEqual(s.error, null);
+  assert.strictEqual(s.busy, null);
+});
+
+test('detach(): a busy child is not killed, finishes its job and exits 0 on its own', async () => {
+  const env = { ...process.env, FAKE_MODE: 'busy' };
+  let exit;
+  const exited = new Promise((r) => (exit = r));
+  const got = [];
+  const w = startWatch({ exe: process.execPath, prefixArgs: [fake], env, onLine: (l) => got.push(l), onExit: (code) => exit(code) });
+  const deadline = Date.now() + 5000;
+  while (got.length < 2 && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
+  w.detach();
+  await new Promise((r) => setTimeout(r, 200));
+  process.kill(w.pid, 0); // still alive mid-job (throws if gone)
+  assert.strictEqual(await exited, 0);
+  assert.strictEqual(got.at(-1).event, 'stopped');
+});

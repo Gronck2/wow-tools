@@ -16,11 +16,11 @@ function reduce(state, line) {
     case 'started':
       return { ...state, started: d, error: null };
     case 'busy':
-      return { ...state, busy: { work: d.work, manual: d.manual }, progress: null };
+      return { ...state, busy: { work: d.work, manual: d.manual }, progress: null, error: null };
     case 'backup':
-      return { ...state, busy: null, progress: null, backup: d };
+      return { ...state, busy: null, progress: null, backup: d, error: null };
     case 'addons':
-      return { ...state, busy: null, progress: null, addons: d };
+      return { ...state, busy: null, progress: null, addons: d, error: null };
     case 'error': {
       const e = d.error || {};
       return { ...state, busy: null, progress: null, error: { source: d.source || null, code: String(e.code || 'failed'), params: e.params || {} } };
@@ -36,7 +36,7 @@ function reduce(state, line) {
   }
 }
 
-// onLine(parsedLine), onExit(code, stopping). stop() closes stdin, waits for the running job, then kills.
+// onLine(parsedLine), onExit(code, stopping). stop() closes stdin, waits, then kills; detach() only closes stdin.
 function startWatch({ exe, prefixArgs = [], env = process.env, onLine, onExit, stopWaitMs = 15000 }) {
   const cfg = env.WOW_TOOLS_CONFIG ? ['--config', env.WOW_TOOLS_CONFIG] : [];
   let stopping = false;
@@ -62,6 +62,11 @@ function startWatch({ exe, prefixArgs = [], env = process.env, onLine, onExit, s
   });
   return {
     pid: child.pid,
+    // Mid-job quit: close stdin only; the child finishes the job and exits on EOF (a kill would leave forced app flags and half swaps).
+    detach() {
+      stopping = true;
+      child.stdin.end();
+    },
     async stop() {
       stopping = true;
       child.stdin.end();

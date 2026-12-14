@@ -10,6 +10,7 @@ let win = null;
 let watch = null;
 let watchState = initial();
 let quitting = false;
+let restarting = null;
 
 const findExe = () =>
   resolveExe({ env: process.env, resourcesPath: process.resourcesPath, isPackaged: app.isPackaged, devDir: __dirname, exists: fs.existsSync });
@@ -34,9 +35,11 @@ function pushWatch() {
 
 function launchWatch() {
   watchState = initial();
+  pushWatch();
   const exe = findExe();
   if (!exe.path) {
-    watchState = { ...watchState, stopped: true };
+    const paths = exe.tried.join(', ');
+    watchState = { ...watchState, stopped: true, error: { source: null, code: 'exe_missing', params: { paths } } };
     return pushWatch();
   }
   watch = startWatch({
@@ -75,9 +78,16 @@ ipcMain.handle('locale', () => {
   return { lang, table: load(lang), titles: FLAVOR_TITLES };
 });
 ipcMain.handle('watch-state', () => watchState);
-ipcMain.handle('restart-watch', async () => {
-  if (watch) await watch.stop();
-  launchWatch();
+ipcMain.handle('restart-watch', () => {
+  restarting ??= (async () => {
+    try {
+      if (watch) await watch.stop();
+      launchWatch();
+    } finally {
+      restarting = null;
+    }
+  })();
+  return restarting;
 });
 
 app.whenReady().then(() => {
@@ -88,7 +98,8 @@ app.on('window-all-closed', () => app.quit());
 // Closing the watch child's stdin ends it after a running job; never leave an orphan.
 app.on('before-quit', (e) => {
   if (quitting || !watch) return;
-  e.preventDefault();
   quitting = true;
+  if (watchState.busy) return watch.detach(); // let the job finish; the child exits on EOF
+  e.preventDefault();
   watch.stop().finally(() => app.quit());
 });

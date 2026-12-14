@@ -9,11 +9,13 @@ if (mode === 'echo') {
   process.exit(Number(process.env.FAKE_EXIT || 0));
 } else if (mode === 'hang') {
   setInterval(() => {}, 1000);
-} else if (mode === 'watch') {
+} else if (mode === 'watch' || mode === 'busy') {
   const line = (o) => console.log(JSON.stringify({ v: 1, type: 'event', time: 't', ...o }));
   line({ event: 'started', data: { pid: process.pid, version: '0', interval_minutes: null } });
+  if (mode === 'busy') line({ event: 'busy', data: { work: 'addons', manual: null } });
   process.stdin.resume();
-  process.stdin.on('end', () => {
+  process.stdin.on('end', async () => {
+    if (mode === 'busy') await new Promise((r) => setTimeout(r, 800)); // the job outlives stop()
     line({ event: 'stopped', data: { reason: 'stdin_closed' } });
     process.exit(0);
   });
